@@ -127,7 +127,7 @@ building-energy-rf/
 
 ---
 
-## 7. Tài liệu tham khảo (Chuẩn Q1/Q2)
+## 7. Tài liệu tham khảo
 
 1. **Tsanas, A., & Xifara, A. (2012).** *Accurate quantitative estimation of energy performance of residential buildings using statistical machine learning tools*. Energy and Buildings, 49, 560–567. DOI: `10.1016/j.enbuild.2012.03.003` *(Q1)*
 2. **Chou, J. S., & Bui, D. K. (2014).** *Modeling heating and cooling loads by artificial intelligence for energy-efficient building design*. Energy and Buildings, 82, 437–446. DOI: `10.1016/j.enbuild.2014.07.036` *(Q1)*
