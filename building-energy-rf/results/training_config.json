@@ -1,0 +1,43 @@
+{
+  "model": "RandomForestRegressor",
+  "strategy": "multi_output_baseline",
+  "features": [
+    "do_dac_tuong_doi",
+    "dien_tich_be_mat",
+    "dien_tich_tuong",
+    "dien_tich_mai",
+    "chieu_cao_tong_the",
+    "huong_nha",
+    "dien_tich_kinh",
+    "phan_bo_dien_tich_kinh"
+  ],
+  "targets": [
+    "tai_suoi_am",
+    "tai_lam_mat"
+  ],
+  "random_state": 42,
+  "test_size": 0.2,
+  "train_samples": 614,
+  "test_samples": 154,
+  "parameters": {
+    "bootstrap": true,
+    "ccp_alpha": 0.0,
+    "criterion": "squared_error",
+    "max_depth": null,
+    "max_features": 1.0,
+    "max_leaf_nodes": null,
+    "max_samples": null,
+    "min_impurity_decrease": 0.0,
+    "min_samples_leaf": 1,
+    "min_samples_split": 2,
+    "min_weight_fraction_leaf": 0.0,
+    "monotonic_cst": null,
+    "n_estimators": 100,
+    "n_jobs": 1,
+    "oob_score": false,
+    "random_state": 42,
+    "verbose": 0,
+    "warm_start": false
+  },
+  "scikit_learn_version": "1.7.2"
+}
