@@ -19,13 +19,13 @@ RANDOM_STATE = 42
 TEST_SIZE = 0.2
 
 
-def train_model():
+def train_model(split=None):
     """Huấn luyện Random Forest hồi quy đa đầu ra và lưu kết quả."""
 
     # 1. Tiền xử lý và chia dữ liệu.
-    X_train, X_test, y_train, y_test = preprocessing(
-        test_size=TEST_SIZE, random_state=RANDOM_STATE
-    )
+    if split is None:
+        split = preprocessing(test_size=TEST_SIZE, random_state=RANDOM_STATE)
+    X_train, X_test, y_train, y_test = split
 
     # 2. Khởi tạo mô hình cơ sở: 100 cây, chưa tối ưu siêu tham số.
     model = RandomForestRegressor(
@@ -40,9 +40,9 @@ def train_model():
     )
 
     # 3. Chỉ huấn luyện trên tập train.
-    print("\nDang huan luyen Random Forest...")
+    print("\nĐang huấn luyện Random Forest...")
     model.fit(X_train, y_train)
-    print("Huan luyen thanh cong!")
+    print("Huấn luyện thành công!")
 
     # 4. Dự đoán và đánh giá riêng từng biến mục tiêu.
     y_train_pred = model.predict(X_train)
@@ -52,7 +52,7 @@ def train_model():
         evaluate_model(y_test, y_pred, "test"),
     ], ignore_index=True)
 
-    print("\nKet qua danh gia:")
+    print("\nKết quả đánh giá:")
     print(metrics.to_string(index=False))
 
     # 5. Lưu các kết quả thực nghiệm phục vụ báo cáo.
@@ -92,7 +92,7 @@ def train_model():
         json.dumps(config, indent=2) + "\n", encoding="utf-8"
     )
 
-    print("\nDa luu mo hinh va ket qua tai:", RESULTS_DIR)
+    print("\nĐã lưu mô hình và kết quả tại:", RESULTS_DIR)
     return model, y_test, y_pred
 
 
