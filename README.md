@@ -1,7 +1,7 @@
 # Dự đoán Hiệu suất Năng lượng Công trình bằng Random Forest Regression
 *(Building Energy Performance Prediction Using Random Forest Regression)*
 
-Dự án ứng dụng các thuật toán Học máy (Machine Learning) nhằm dự đoán mức tiêu thụ năng lượng của công trình kiến trúc dựa trên bộ dữ liệu **Energy Efficiency** từ UCI Machine Learning Repository. Bài toán được tách thành hai nhiệm vụ hồi quy độc lập cho **Tải sưởi ấm (Heating Load)** và **Tải làm mát (Cooling Load)**.
+Dự án ứng dụng các thuật toán Học máy (Machine Learning) nhằm dự đoán mức tiêu thụ năng lượng của công trình kiến trúc dựa trên bộ dữ liệu **Energy Efficiency** từ UCI Machine Learning Repository. Bài toán có hai biến mục tiêu hồi quy là **Tải sưởi ấm (Heating Load)** và **Tải làm mát (Cooling Load)**.
 
 ---
 
@@ -32,102 +32,73 @@ Dự án ứng dụng các thuật toán Học máy (Machine Learning) nhằm d�
 Qua quá trình phân tích khám phá dữ liệu (EDA), dự án rút ra 3 đặc điểm cốt lõi quyết định hiệu năng của các thuật toán:
 
 1. **Hiện tượng đa cộng tuyến nghiêm trọng (Multicollinearity):**
-   * Cặp đặc trưng `do_dac_tuong_doi` ($X_1$) và `dien_tich_be_mat` ($X_2$) có tương quan nghịch gần như tuyệt đối ($r = -0.99$); cặp `chieu_cao_tong_the` ($X_5$) và `dien_tich_mai` ($X_4$) có tương quan $r = -0.86$.
-   * **Hệ quả toán học:** Đa cộng tuyến khiến ma trận $\mathbf{X}^T\mathbf{X}$ trong phương pháp bình phương tối thiểu (OLS) của **Linear Regression** bị gần suy biến, làm phương sai của các trọng số ($w_i$) tăng cao và thiếu ổn định. Ngược lại, **CART** và **Random Forest** tìm ngưỡng chia nhánh trên từng đặc trưng độc lập tại mỗi nút nên hoàn toàn miễn nhiễm với đa cộng tuyến.
+   * Cặp đặc trưng `do_dac_tuong_doi` ($X_1$) và `dien_tich_be_mat` ($X_2$) có tương quan nghịch gần như tuyệt đối ($r = -0.99$); cặp `chieu_cao_tong_the` ($X_5$) và `dien_tich_mai` ($X_4$) có tương quan $r = -0.97$.
+   * Diện tích bề mặt đúng bằng diện tích tường cộng hai lần diện tích mái trong dữ liệu này. Hệ số hồi quy riêng lẻ khó diễn giải khi các cột phụ thuộc tuyến tính. Cây vẫn có thể chia nhánh nhưng các cột liên quan có thể chia sẻ độ quan trọng.
 2. **Tính phân cụm hai đỉnh (Bimodal) và phi tuyến:**
    * Biến `chieu_cao_tong_the` chỉ nhận hai giá trị rời rạc (`3.5m` và `7.0m`), chia dữ liệu thành hai cụm tách biệt rõ rệt. Cấu trúc rẽ nhánh `if-else` của cây quyết định xử lý tốt các bước nhảy phi tuyến này hơn so với siêu phẳng của hồi quy tuyến tính.
 3. **Tách biệt hai nhiệm vụ dự đoán:**
-   * Dù `tai_suoi_am` và `tai_lam_mat` có tương quan thuận cao ($r = 0.98$), khoảng phân phối và mức độ nhạy cảm với diện tích kính ($X_7$) hay hướng nhà ($X_6$) là khác nhau. Huấn luyện hai mô hình độc lập giúp tối ưu hóa cấu trúc cây cho từng mục tiêu.
+   * Dù `tai_suoi_am` và `tai_lam_mat` có tương quan thuận cao ($r = 0.98$), khoảng phân phối và mức độ nhạy cảm với diện tích kính ($X_7$) hay hướng nhà ($X_6$) là khác nhau. Dự án so sánh một rừng dự đoán đồng thời hai tải với hai rừng học riêng từng tải.
 
 ---
 
-## 3. Lộ trình triển khai & Phương pháp luận
+## 3. Cách chạy và thứ tự đọc code
 
-Dự án được tổ chức thành 5 giai đoạn thực nghiệm khép kín:
+Trên máy đã có môi trường ảo, mở PowerShell trong thư mục `building-energy-rf` và chạy từ dòng `run.py`. Khi cài mới, mở PowerShell ở gốc kho mã có phiên bản này và dùng đầy đủ các lệnh dưới đây.
 
-1. **Khám phá & Thấu hiểu dữ liệu (EDA):** Làm sạch cột rỗng, chuẩn hóa tên biến, kiểm tra thống kê mô tả, vẽ ma trận tương quan (Heatmap), biểu đồ phân phối (Histogram/Boxplot) và biểu đồ phân tán (Scatter plot).
-2. **Tiền xử lý & Phân chia tập dữ liệu:** Chia cố định tập dữ liệu theo tỷ lệ **80% Huấn luyện (614 mẫu) – 20% Kiểm thử (154 mẫu)** với `random_state=42` để đảm bảo tính công bằng khi đối chiếu giữa các mô hình.
-3. **Xây dựng mô hình cơ sở (Baseline Models):** Triển khai song song cho cả $Y_1$ và $Y_2$ trên 3 thuật toán:
-   * **Linear Regression:** Mốc tham chiếu tuyến tính.
-   * **CART Regressor:** Cây quyết định hồi quy đơn lẻ (dễ gặp hiện tượng *overfitting* khi không giới hạn độ sâu).
-   * **Random Forest Regressor:** Mô hình học tập kết hợp (Ensemble - Bagging) trọng tâm.
-4. **Khảo sát siêu tham số (Hyperparameter Tuning):** Đánh giá sự hội tụ sai số và kiểm soát quá khớp thông qua việc khảo sát hai siêu tham số quan trọng:
-   * Số lượng cây trong rừng: `n_estimators` $\in \{10, 50, 100, 200, 300, 500\}$.
-   * Độ sâu tối đa của cây: `max_depth` $\in [2, 20]$ và `None`.
-5. **Đánh giá & Rút trích tri thức:** Đối chiếu hiệu năng qua bộ 3 chỉ số **MAE**, **RMSE**, **$R^2$** trên cả hai tập Train/Test và trích xuất mức độ quan trọng của từng đặc trưng hình học (`feature_importances_`).
-
----
-
-## 4. Cấu trúc thư mục dự án
-
-```text
-building-energy-rf/
-├── data/
-│   └── ENB2012_data.xlsx             # Dữ liệu gốc tải từ UCI Machine Learning Repository
-├── notebooks/
-│   ├── 01_eda.ipynb                  # Notebook khám phá dữ liệu & trực quan hóa
-│   └── 02_modeling_tuning.ipynb      # Notebook huấn luyện, so sánh & tinh chỉnh siêu tham số
-├── src/
-│   ├── preprocess.py                 # Đọc dữ liệu, đổi tên cột và chia tập Train/Test 80/20
-│   ├── train.py                      # Huấn luyện 3 mô hình & khảo sát siêu tham số
-│   └── evaluate.py                   # Tính toán MAE, RMSE, R2 và xuất biểu đồ đánh giá
-├── results/
-│   ├── 00_descriptive_stats.csv      # Bảng thống kê mô tả dữ liệu
-│   ├── 01_correlation_heatmap.png    # Ma trận tương quan Pearson
-│   ├── 02_target_distributions.png   # Biểu đồ phân phối của tai_suoi_am & tai_lam_mat
-│   └── 03_feature_vs_targets.png     # Biểu đồ phân tán giữa đặc trưng chính và biến mục tiêu
-├── requirements.txt                  # Danh sách các thư viện Python cần thiết
-└── README.md                         # Tài liệu tổng quan và hướng dẫn dự án
+```powershell
+cd building-energy-rf
+python -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+.\.venv\Scripts\python.exe run.py
+.\.venv\Scripts\python.exe explain.py
+.\.venv\Scripts\python.exe predict.py --model separate
+.\.venv\Scripts\python.exe -m unittest discover -s tests -v
 ```
 
----
+Đã kiểm tra bằng Python 3.10.11 và scikit-learn 1.7.2. Trên Linux/macOS, dùng `.venv/bin/python`. Ba tệp mô hình được tạo cục bộ khi chạy `run.py` và được loại khỏi Git. Chỉ nạp mô hình do chính bạn tạo.
 
-## 5. Hướng dẫn cài đặt và chạy dự án
+| Việc cần làm | Tệp nên đọc | Kết quả |
+| --- | --- | --- |
+| Xem các bước theo thứ tự | [run.py](building-energy-rf/run.py) | Chạy toàn bộ phần mô hình và đánh giá |
+| Khảo sát dữ liệu | [01_eda.ipynb](building-energy-rf/notebooks/01_eda.ipynb) | Chạy riêng từ thư mục notebooks để tạo lại kết quả 00–03 |
+| Đọc Excel, xử lý dòng lỗi, chia mẫu | [preprocess.py](building-energy-rf/src/preprocess.py) | 614 mẫu học, 154 mẫu kiểm tra, hạt giống 42 |
+| Chạy nhanh rừng cơ sở | [train.py](building-energy-rf/src/train.py) | `python src/train.py` huấn luyện 100 cây, xuất các kết quả cơ sở |
+| Tính sai số từng tải | [evaluate.py](building-energy-rf/src/evaluate.py) | MAE, MSE, RMSE và R² |
+| Chọn số cây và độ sâu | [tuning.py](building-energy-rf/src/tuning.py) | 120 cấu hình, kiểm định chéo 5 phần trên tập học |
+| So sánh và kiểm tra theo hình dạng | [experiments.py](building-energy-rf/src/experiments.py) | Điểm từng mô hình, dự đoán, ảnh hưởng của từng cột |
+| Tạo lại hình từ CSV | [plots.py](building-energy-rf/src/plots.py) | `python src/plots.py` tạo hình 04–07 |
+| Theo dõi một mẫu qua từng nút | [explain.py](building-energy-rf/explain.py) | Đường đi trong cây đầu tiên và kết quả trung bình 500 cây |
+| Dự đoán cho CSV | [predict.py](building-energy-rf/predict.py) | Hai cột tải dự đoán đi kèm các đặc trưng đầu vào |
 
-### Yêu cầu môi trường
-* Python 3.9 trở lên
-* Các thư viện chính: `pandas`, `numpy`, `scikit-learn`, `matplotlib`, `seaborn`, `openpyxl`
+### Dự đoán dữ liệu mới
 
-### Các bước thực hiện
+Sao chép [vi_du.csv](building-energy-rf/data/vi_du.csv) sang tệp mới, điền đủ tám đặc trưng, dùng dấu phẩy phân cách cột và dấu chấm thập phân. Chương trình cũng nhận tên cột X1 đến X8. Mã hướng từ 2 đến 5 và mã phân bố kính từ 0 đến 5 phải là số nguyên. Kiểm tra cảnh báo ngoài khoảng huấn luyện trước khi sử dụng kết quả.
 
-1. **Clone repository về máy:**
-   ```bash
-   git clone https://github.com/<username>/building-energy-rf.git
-   cd building-energy-rf
-   ```
+```powershell
+.\.venv\Scripts\python.exe predict.py data/vi_du.csv --model separate --output results/du_doan_moi.csv
+```
 
-2. **Tạo môi trường ảo và cài đặt thư viện:**
-   ```bash
-   python -m venv venv
-   source venv/bin/activate        # Trên Linux/macOS
-   venv\Scripts\activate           # Trên Windows
+Dùng `--model base` cho rừng cơ sở, `--model separate` cho hai rừng riêng hoặc `--model tuned` cho rừng được chọn bằng kiểm định chéo (mặc định). Bỏ `--output` để chỉ xem trên màn hình. Nếu tên đầu ra đã tồn tại, chương trình yêu cầu chọn tên khác.
 
-   pip install -r requirements.txt
-   ```
+## 4. Kết quả thực nghiệm
 
-3. **Chạy thực nghiệm:**
-   * Mở và chạy lần lượt các notebook trong thư mục `notebooks/` (`01_eda.ipynb` $\rightarrow$ `02_modeling_tuning.ipynb`) để xem chi tiết biểu đồ và phân tích từng bước.
-   * Hoặc chạy trực tiếp pipeline qua dòng lệnh:
-     ```bash
-     python src/train.py
-     ```
+[Bản HTML mở ngoại tuyến](building-energy-rf/BaoCao_RandomForest.html) · [Đọc báo cáo phiên làm việc](building-energy-rf/BAO_CAO.md) · [Bảng so sánh](building-energy-rf/results/comparison.csv) · [Kết quả theo nhóm](building-energy-rf/results/group_metrics.csv)
 
----
+| Phương án | RMSE sưởi, chia ngẫu nhiên | RMSE làm mát, chia ngẫu nhiên | RMSE sưởi, hình dạng mới | RMSE làm mát, hình dạng mới |
+| --- | ---: | ---: | ---: | ---: |
+| Tuyến tính | 2,8723 | 3,1198 | **4,7229** | **5,3042** |
+| CART | 0,5953 | 2,3202 | 9,8707 | 9,4486 |
+| Rừng cơ sở | 0,4966 | 1,9065 | 5,8791 | 5,8970 |
+| Hai rừng riêng | **0,4908** | **1,7129** | 5,9698 | 6,2693 |
+| Rừng chọn bằng kiểm định chéo | 0,5093 | 1,9487 | — | — |
 
-## 6. Bảng tổng hợp kết quả thực nghiệm *(Cập nhật sau khi chạy mô hình)*
+Cách chia ngẫu nhiên đánh giá 154 mẫu thuộc các hình dạng đã xuất hiện khi học. Cách chia theo hình dạng lần lượt giữ lại 64 mẫu của mỗi nhóm rồi gộp 768 dự đoán ngoài mẫu. Không mang tham số đã chọn trên 614 mẫu sang đánh giá theo nhóm vì bước chọn tham số có thể đã nhìn thấy nhóm bị giữ lại.
 
-| Biến mục tiêu | Mô hình | MAE (Test) | RMSE (Test) | $R^2$ (Test) |
-| :--- | :--- | :---: | :---: | :---: |
-| **Tải sưởi ấm (`tai_suoi_am`)** | Linear Regression | — | — | — |
-| | CART Regressor | — | — | — |
-| | **Random Forest Regressor (Tối ưu)** | — | — | — |
-| **Tải làm mát (`tai_lam_mat`)** | Linear Regression | — | — | — |
-| | CART Regressor | — | — | — |
-| | **Random Forest Regressor (Tối ưu)** | — | — | — |
+![So sánh sai số trên 154 mẫu](building-energy-rf/results/04_comparison.png)
 
 ---
 
-## 7. Tài liệu tham khảo
+## 5. Tài liệu tham khảo
 
 1. **Tsanas, A., & Xifara, A. (2012).** *Accurate quantitative estimation of energy performance of residential buildings using statistical machine learning tools*. Energy and Buildings, 49, 560–567. DOI: `10.1016/j.enbuild.2012.03.003` *(Q1)*
 2. **Chou, J. S., & Bui, D. K. (2014).** *Modeling heating and cooling loads by artificial intelligence for energy-efficient building design*. Energy and Buildings, 82, 437–446. DOI: `10.1016/j.enbuild.2014.07.036` *(Q1)*
