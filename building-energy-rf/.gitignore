@@ -1,2 +1,5 @@
-# Mô hình được tạo lại bằng python src/train.py
+# Các mô hình được tạo lại bằng python run.py
 /results/random_forest.pkl
+/results/random_forest_tuned.pkl
+/results/random_forest_separate.pkl
+/results/du_doan.csv
