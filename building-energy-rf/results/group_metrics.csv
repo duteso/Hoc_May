@@ -1,0 +1,9 @@
+split,target,MAE,MSE,RMSE,R2,model
+all_held_out_shapes,tai_suoi_am,3.47311458,22.30548482,4.72286828,0.78062980,linear
+all_held_out_shapes,tai_lam_mat,3.92646366,28.13461550,5.30420734,0.68872521,linear
+all_held_out_shapes,tai_suoi_am,7.05871094,97.43137767,9.87073339,0.04178093,cart
+all_held_out_shapes,tai_lam_mat,7.11932292,89.27519661,9.44855527,0.01228016,cart
+all_held_out_shapes,tai_suoi_am,4.42237083,34.56392455,5.87910916,0.66007038,rf_base
+all_held_out_shapes,tai_lam_mat,4.63836094,34.77445597,5.89698702,0.61526357,rf_base
+all_held_out_shapes,tai_suoi_am,4.24703633,35.63793186,5.96975141,0.64950772,rf_separate
+all_held_out_shapes,tai_lam_mat,5.00124297,39.30463382,6.26934078,0.56514275,rf_separate
