@@ -1,0 +1,94 @@
+<!doctype html><html lang="vi"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Nhà • Dự đoán tải nhiệt</title>
+<style>
+*{box-sizing:border-box}body{background:#f3f5ef;color:#143c35;font:16px/1.5 "Segoe UI",sans-serif;margin:5vh auto;padding:0 5%;max-width:1250px}
+header,h2{display:flex;align-items:center;justify-content:space-between;gap:12px}header{border-bottom:1px solid #ccd6cb;padding-bottom:18px;font-weight:700}
+small,p{color:#576d65;font-size:14px}h1{font-size:clamp(32px,5vw,54px);letter-spacing:-.045em;margin:30px 0 0}p{margin:6px 0 24px}
+main{display:grid;grid-template-columns:1.4fr 1fr;gap:20px}form,aside{background:white;border-radius:23px;padding:clamp(18px,3vw,34px)}
+h2{margin:0 0 22px;font-size:21px}#fields{display:grid;grid-template-columns:1fr 1fr;gap:17px}label{font-size:14px;font-weight:600}
+input,select,button{font:inherit;color:inherit;border:1px solid #d4dfd8;border-radius:10px;padding:11px;background:#f9fbf8;width:100%;margin-top:6px}
+button{cursor:pointer;background:#126655;color:white;font-weight:bold;padding:14px;border:0;margin-top:22px}button:hover{filter:brightness(1.15)}
+h2 button{width:auto;background:#e7f4ea;color:#126655;font-size:14px;margin:0;padding:9px 13px}
+aside{background:#103d38;color:white;position:relative;overflow:hidden}aside small{color:#c1dad2}svg{width:100%;height:140px;display:block;margin:0 auto 16px}
+article{padding:13px 0;border-top:1px solid #ffffff30}strong{font-size:34px;float:right;line-height:1}article div{height:7px;background:#ffffff20;border-radius:6px;margin:19px 0 0}i{display:block;height:100%;border-radius:6px;background:currentColor}
+#note{color:#924817;margin:12px 0 0}#note:empty{display:none}@media(max-width:780px){main{grid-template-columns:1fr}#fields{gap:12px}label{display:flex;flex-direction:column;justify-content:space-between;min-width:0}}
+</style>
+<header><span>◩ &nbsp; NHIỆT NHÀ</span><small id="model"></small></header>
+<h1>Dự đoán tải nhiệt tòa nhà</h1><p>Nhập thông số thiết kế hoặc chọn mẫu có sẵn để ước tính nhu cầu sưởi ấm và làm mát.</p>
+<main><form><h2>Thông số thiết kế<button type="button" id="sample">Đổi mẫu ↻</button></h2>
+<div id="fields"></div><p id="note"></p><button>Dự đoán tải nhiệt &nbsp; →</button></form>
+<aside aria-live="polite"><h2 id="status">Kết quả dự đoán</h2>
+<svg viewBox="0 0 320 150" aria-hidden="true">
+<defs><pattern id="grid" width="40" height="20" patternUnits="userSpaceOnUse"><path d="M0 0L40 20M0 20L40 0" stroke="#ffffff23"/></pattern>
+<pattern id="glass" width="18" height="25" patternUnits="userSpaceOnUse"><rect width="12" height="16" fill="#164c44"/></pattern></defs>
+<path fill="url(#grid)" d="M0 0H320V150H0Z"/>
+<g stroke="#b0f2d2" stroke-linejoin="round"><path fill="#a5dfbc" d="M64 48l84-42 108 54-84 42Z"/>
+<path fill="#45977d" d="M64 48v46l108 54v-46Z"/><path fill="#1d695b" d="M172 102v46l84-42V60Z"/>
+<path fill="none" d="M80 48l68-34 92 46-68 34Z"/></g>
+<rect width="91" height="41" transform="matrix(1 .5 0 1 74 56)" fill="url(#glass)"/>
+<rect width="66" height="41" transform="matrix(1 -.5 0 1 182 100)" fill="url(#glass)"/></svg>
+<article style="color:#ffbb80"><strong>—</strong>Tải sưởi ấm · Y1<div><i></i></div></article>
+<article style="color:#88dbff"><strong>—</strong>Tải làm mát · Y2<div><i></i></div></article>
+<small>Hai thanh dùng chung thang 0–50 theo dữ liệu ENB2012. Kết quả chỉ dùng để tham khảo trong bài học.</small></aside></main>
+<script>
+const forest=/*FOREST*/, shapes=/*SHAPES*/;
+function predict(x){
+ const values=x.map(Math.fround), totals=[0,0];
+ for(const tree of forest){
+  let j=0;
+  while(tree[j][0]>=0){
+   const [feature,threshold,right]=tree[j];
+   j=values[feature]<=threshold?j+1:right;
+  }
+  totals[0]+=tree[j][1]; totals[1]+=tree[j][2];
+ }
+ return totals.map(v=>v/forest.length);
+}
+// UI
+const el=id=>document.getElementById(id), form=document.querySelector('form');
+el('model').textContent='Random Forest · '+forest.length+' cây';
+const labels=['Độ đặc tương đối','Diện tích bề mặt (m²)','Diện tích tường (m²)','Diện tích mái (m²)','Chiều cao (m)','Hướng nhà (mã)','Tỷ lệ kính (%)','Phân bố kính (mã)'];
+const fields=labels.map((title,k)=>{
+ const label=document.createElement('label'), options=k===5?[2,3,4,5]:k===7?[0,1,2,3,4,5]:null;
+ label.textContent=title;
+ const input=document.createElement(options?'select':'input');
+ if(options) options.forEach(n=>input.add(new Option(n,n)));
+ else{
+  const col=k===6?[0,40]:shapes.map(s=>s[k]);
+  input.type='number';input.step='any';input.required=true;
+  input.min=Math.min(...col); input.max=Math.max(...col);
+  label.append(document.createElement('br'));
+  const hint=document.createElement('small');hint.textContent=input.min+' – '+input.max;label.append(hint);
+ }
+ label.append(input);el('fields').append(label);return input;
+});
+function show(result){
+ document.querySelectorAll('strong').forEach((s,k)=>{
+  s.textContent=result?result[k].toLocaleString('vi-VN',{minimumFractionDigits:2,maximumFractionDigits:2}):'—';
+  document.querySelectorAll('i')[k].style.width=(result?result[k]*2:0)+'%';
+ });
+ el('status').textContent=result?'Kết quả dự đoán':'Chờ dự đoán';
+}
+form.oninput=()=>{
+ show(null);el('note').textContent='';
+ const zero=fields[6].value==='0'||fields[6].valueAsNumber===0;
+ if(zero)fields[7].value=0;
+ else if(fields[7].value==='0')fields[7].value=1;
+ fields[7].disabled=zero;fields[7].options[0].disabled=!zero;
+};
+form.onsubmit=e=>{
+ e.preventDefault();
+ const x=fields.map(f=>Number(f.value));x[6]/=100;
+ const warnings=[];
+ if(!shapes.some(s=>s.every((v,i)=>v===x[i])))warnings.push('Hình dạng khác 12 mẫu gốc. Hãy kiểm tra bề mặt = tường + 2 × mái.');
+ if(![0,.1,.25,.4].includes(x[6]))warnings.push('Dữ liệu gốc chỉ có tỷ lệ kính 0%, 10%, 25% và 40%.');
+ el('note').textContent=warnings.join(' ');show(predict(x));
+ if(innerWidth<=780)document.querySelector('aside').scrollIntoView({behavior:'smooth'});
+};
+let index=0;
+function sample(){
+ const x=[[.62,808.5,367.5,220.5,3.5,2,40,3],[.98,514.5,294,110.25,7,2,40,3],[.66,759.5,318.5,220.5,3.5,2,25,1]][index++%3];
+ fields.forEach((f,k)=>f.value=x[k]);form.oninput();show(predict(x.map((v,k)=>k===6?v/100:v)));
+}
+el('sample').onclick=sample;sample();
+</script></html>
